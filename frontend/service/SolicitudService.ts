@@ -36,4 +36,22 @@ export const crearSolicitud = async (
       },
     }
   );
-};  
+};
+
+export const actualizarEstadoSolicitud = async (
+  id: number,
+  estado: "aceptada" | "rechazada" | "cancelada",
+  token: string
+) => {
+  return api.put(
+    `/solicitud/${id}/estado`,
+    {
+      estado,
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+};

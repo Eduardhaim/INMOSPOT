@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   Alert,
@@ -10,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Link, router } from 'expo-router';
+import api from '../../service/Api';
 
 const roles = [
   'Comprador',
@@ -24,14 +24,51 @@ export default function RegistroScreen() {
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [rol, setRol] = useState('');
+  const [cargando, setCargando] = useState(false);
 
-  const registrar = () => {
-    if (!nombre || !apellido || !correo || !contrasena || !rol) {
+  const registrar = async () => {
+    if (!nombre.trim() || !apellido.trim() || !correo.trim() || !contrasena || !rol) {
       Alert.alert('Campos requeridos', 'Completa todos los campos.');
       return;
     }
 
-    Alert.alert('INMOSPOT', 'Formulario de registro listo.');
+    if (contrasena.length < 8) {
+      Alert.alert(
+        'Contraseña inválida',
+        'La contraseña debe tener al menos 8 caracteres.'
+      );
+      return;
+    }
+
+    try {
+      setCargando(true);
+
+      await api.post('/registro', {
+        nombre: nombre.trim(),
+        apellido: apellido.trim(),
+        correo: correo.trim(),
+        contrasena,
+        rol: rol.toLowerCase(),
+      });
+
+      Alert.alert(
+        'INMOSPOT',
+        'Tu cuenta se ha registrado correctamente.',
+        [
+          {
+            text: 'Aceptar',
+            onPress: () => router.replace('/login'),
+          },
+        ]
+      );
+    } catch (error) {
+      Alert.alert(
+        'Error de registro',
+        'No se pudo registrar la cuenta. Verifica los datos y la conexión con el servidor.'
+      );
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
@@ -103,8 +140,14 @@ export default function RegistroScreen() {
           ))}
         </View>
 
-        <TouchableOpacity style={styles.boton} onPress={registrar}>
-          <Text style={styles.textoBoton}>Crear cuenta</Text>
+        <TouchableOpacity
+          style={styles.boton}
+          onPress={registrar}
+          disabled={cargando}
+        >
+          <Text style={styles.textoBoton}>
+            {cargando ? 'Registrando...' : 'Crear cuenta'}
+          </Text>
         </TouchableOpacity>
 
         <View style={styles.pie}>

@@ -1,27 +1,64 @@
-import { useState } from 'react';
+
+import { useEffect, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   Alert,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useSesion } from '../../Componentes/SesionContext';
+import api from '../../service/Api';
 
 export default function Perfil() {
-  const [nombre, setNombre] = useState('María López');
-  const [correo, setCorreo] = useState('maria@gmail.com');
-  const [telefono, setTelefono] = useState('9999-1234');
-  const [rol, setRol] = useState('Comprador');
+  const { sesion } = useSesion();
 
-  const guardarCambios = () => {
-    Alert.alert(
-      'INMOSPOT',
-      'Los cambios del perfil están listos. Más adelante se conectarán al backend.'
-    );
-  };
+  const [nombre, setNombre] = useState('');
+  const [correo, setCorreo] = useState('');
+  const [rol, setRol] = useState('');
+  const [cargando, setCargando] = useState(true);
+
+  useEffect(() => {
+    const cargarPerfil = async () => {
+      if (!sesion) {
+        router.replace('/login');
+        return;
+      }
+
+      try {
+        const respuesta = await api.get('/perfil', {
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+          },
+        });
+
+        const usuario = respuesta.data.usuario || respuesta.data;
+
+        setNombre(
+          `${usuario.nombre || ''} ${usuario.apellido || ''}`.trim()
+        );
+        setCorreo(usuario.correo || '');
+        setRol(usuario.rol || '');
+      } catch (error) {
+        Alert.alert(
+          'INMOSPOT',
+          'No se pudo cargar la información del perfil.'
+        );
+
+        setNombre(
+          `${sesion.usuario.nombre} ${sesion.usuario.apellido}`.trim()
+        );
+        setCorreo(sesion.usuario.correo);
+        setRol(sesion.usuario.rol);
+      } finally {
+        setCargando(false);
+      }
+    };
+
+    cargarPerfil();
+  }, [sesion]);
 
   return (
     <ScrollView style={styles.container}>
@@ -41,50 +78,39 @@ export default function Perfil() {
           </Text>
         </View>
 
-        <Text style={styles.nombrePerfil}>{nombre}</Text>
+        <Text style={styles.nombrePerfil}>
+          {cargando ? 'Cargando...' : nombre}
+        </Text>
         <Text style={styles.rolPerfil}>{rol}</Text>
 
         <View style={styles.formulario}>
           <Text style={styles.titulo}>Información personal</Text>
 
           <Text style={styles.label}>Nombre completo</Text>
-          <TextInput
-            style={styles.input}
-            value={nombre}
-            onChangeText={setNombre}
-            placeholder="Ingrese su nombre"
-          />
+          <View style={styles.campo}>
+            <Text style={styles.campoTexto}>
+              {cargando ? 'Cargando...' : nombre}
+            </Text>
+          </View>
 
           <Text style={styles.label}>Correo electrónico</Text>
-          <TextInput
-            style={styles.input}
-            value={correo}
-            onChangeText={setCorreo}
-            placeholder="Ingrese su correo"
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
+          <View style={styles.campo}>
+            <Text style={styles.campoTexto}>
+              {cargando ? 'Cargando...' : correo}
+            </Text>
+          </View>
 
           <Text style={styles.label}>Teléfono</Text>
-          <TextInput
-            style={styles.input}
-            value={telefono}
-            onChangeText={setTelefono}
-            placeholder="Ingrese su teléfono"
-            keyboardType="phone-pad"
-          />
+          <View style={styles.campo}>
+            <Text style={styles.campoTexto}>
+              No disponible en el perfil
+            </Text>
+          </View>
 
           <Text style={styles.label}>Tipo de usuario</Text>
           <View style={styles.rolCaja}>
             <Text style={styles.rolTexto}>{rol}</Text>
           </View>
-
-          <TouchableOpacity
-            style={styles.boton}
-            onPress={guardarCambios}
-          >
-            <Text style={styles.botonTexto}>Guardar cambios</Text>
-          </TouchableOpacity>
         </View>
       </View>
     </ScrollView>
@@ -163,13 +189,16 @@ const styles = StyleSheet.create({
     marginBottom: 7,
     marginTop: 12,
   },
-  input: {
+  campo: {
     borderWidth: 1,
     borderColor: '#DDDDDD',
     borderRadius: 8,
     padding: 12,
-    fontSize: 15,
     backgroundColor: '#FAFAFA',
+  },
+  campoTexto: {
+    fontSize: 15,
+    color: '#555555',
   },
   rolCaja: {
     backgroundColor: '#EEEEEE',
@@ -178,17 +207,5 @@ const styles = StyleSheet.create({
   },
   rolTexto: {
     color: '#555555',
-  },
-  boton: {
-    backgroundColor: '#142D4E',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 25,
-  },
-  botonTexto: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 16,
   },
 });

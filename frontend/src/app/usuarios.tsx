@@ -1,6 +1,6 @@
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   TextInput,
@@ -10,61 +10,68 @@ import {
   Alert,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useSesion } from '../../Componentes/SesionContext';
+import api from '../../service/Api';
 
 type Usuario = {
   id: number;
   nombre: string;
+  apellido: string;
   correo: string;
   rol: string;
+  clienteId?: number | null;
 };
 
 export default function Usuarios() {
-  const [busqueda, setBusqueda] = useState('');
+  const { sesion } = useSesion();
 
-  const [usuarios, setUsuarios] = useState<Usuario[]>([
-    {
-      id: 1,
-      nombre: 'María López',
-      correo: 'maria@gmail.com',
-      rol: 'Comprador',
-    },
-    {
-      id: 2,
-      nombre: 'Carlos Martínez',
-      correo: 'carlos@gmail.com',
-      rol: 'Vendedor',
-    },
-    {
-      id: 3,
-      nombre: 'Ana Rodríguez',
-      correo: 'ana@gmail.com',
-      rol: 'Propietario',
-    },
-    {
-      id: 4,
-      nombre: 'José Hernández',
-      correo: 'jose@gmail.com',
-      rol: 'Arrendatario',
-    },
-  ]);
+  const [busqueda, setBusqueda] = useState('');
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [cargando, setCargando] = useState(true);
+
+  const cargarUsuarios = async () => {
+    if (!sesion) {
+      router.replace('/login');
+      return;
+    }
+
+    try {
+      setCargando(true);
+
+      const respuesta = await api.get<Usuario[]>('/usuario', {
+        headers: {
+          Authorization: `Bearer ${sesion.token}`,
+        },
+      });
+
+      setUsuarios(respuesta.data);
+    } catch (error) {
+      Alert.alert(
+        'INMOSPOT',
+        'No se pudieron cargar los usuarios.'
+      );
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  useEffect(() => {
+    cargarUsuarios();
+  }, []);
 
   const usuariosFiltrados = usuarios.filter((usuario) =>
-    usuario.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
+    `${usuario.nombre} ${usuario.apellido}`
+      .toLowerCase()
+      .includes(busqueda.toLowerCase()) ||
     usuario.correo.toLowerCase().includes(busqueda.toLowerCase())
   );
-
-const eliminarUsuario = (id: number) => {
-  setUsuarios((usuariosActuales) =>
-    usuariosActuales.filter((usuario) => usuario.id !== id)
-  );
-};
 
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
-     <TouchableOpacity onPress={() => router.replace('/inicio')}>
-  <Text style={styles.volver}>← Volver al inicio</Text>
-</TouchableOpacity>
+        <TouchableOpacity onPress={() => router.replace('/inicio')}>
+          <Text style={styles.volver}>← Volver al inicio</Text>
+        </TouchableOpacity>
 
         <Text style={styles.logo}>INMOSPOT</Text>
         <Text style={styles.subtitulo}>Administración de usuarios</Text>
@@ -74,7 +81,7 @@ const eliminarUsuario = (id: number) => {
         <Text style={styles.titulo}>Usuarios registrados</Text>
 
         <Text style={styles.descripcion}>
-          Consulta y administra los usuarios del sistema.
+          Consulta los usuarios registrados en el sistema.
         </Text>
 
         <View style={styles.resumen}>
@@ -89,8 +96,14 @@ const eliminarUsuario = (id: number) => {
           onChangeText={setBusqueda}
         />
 
-        {usuariosFiltrados.length === 0 ? (
-          <Text style={styles.vacio}>No se encontraron usuarios.</Text>
+        {cargando ? (
+          <ActivityIndicator size="large" color="#142D4E" />
+        ) : usuariosFiltrados.length === 0 ? (
+          <Text style={styles.vacio}>
+            {usuarios.length === 0
+              ? 'No hay usuarios registrados.'
+              : 'No se encontraron usuarios.'}
+          </Text>
         ) : (
           usuariosFiltrados.map((usuario) => (
             <View key={usuario.id} style={styles.tarjeta}>
@@ -101,20 +114,16 @@ const eliminarUsuario = (id: number) => {
               </View>
 
               <View style={styles.datos}>
-                <Text style={styles.nombre}>{usuario.nombre}</Text>
+                <Text style={styles.nombre}>
+                  {usuario.nombre} {usuario.apellido}
+                </Text>
+
                 <Text style={styles.correo}>{usuario.correo}</Text>
 
                 <View style={styles.rol}>
                   <Text style={styles.rolTexto}>{usuario.rol}</Text>
                 </View>
               </View>
-
-              <TouchableOpacity
-                style={styles.eliminar}
-                onPress={() => eliminarUsuario(usuario.id)}
-              >
-                <Text style={styles.eliminarTexto}>Eliminar</Text>
-              </TouchableOpacity>
             </View>
           ))
         )}
@@ -233,19 +242,10 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: 'bold',
   },
-  eliminar: {
-    backgroundColor: '#FCE8E8',
-    padding: 8,
-    borderRadius: 6,
-  },
-  eliminarTexto: {
-    color: '#C62828',
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
   vacio: {
     textAlign: 'center',
     color: '#777777',
     marginTop: 30,
   },
 });
+

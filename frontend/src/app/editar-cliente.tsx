@@ -1,6 +1,6 @@
-
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -11,11 +11,14 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSesion } from '../../Componentes/SesionContext';
+import api from '../../service/Api';
 
 const tipos = ['Comprador', 'Vendedor', 'Arrendatario', 'Propietario'];
 
 export default function EditarClienteScreen() {
   const params = useLocalSearchParams<{
+    id?: string;
     nombre?: string;
     apellido?: string;
     correo?: string;
@@ -24,24 +27,82 @@ export default function EditarClienteScreen() {
     tipo?: string;
   }>();
 
+  const { sesion } = useSesion();
+
   const [nombre, setNombre] = useState(params.nombre || '');
   const [apellido, setApellido] = useState(params.apellido || '');
   const [telefono, setTelefono] = useState(params.telefono || '');
   const [correo, setCorreo] = useState(params.correo || '');
   const [direccion, setDireccion] = useState(params.direccion || '');
   const [tipo, setTipo] = useState(params.tipo || '');
+  const [cargando, setCargando] = useState(false);
 
-  const guardarCambios = () => {
-    if (!nombre || !apellido || !telefono || !correo || !direccion || !tipo) {
+  const guardarCambios = async () => {
+    if (
+      !nombre.trim() ||
+      !apellido.trim() ||
+      !telefono.trim() ||
+      !correo.trim() ||
+      !direccion.trim() ||
+      !tipo
+    ) {
       Alert.alert('Campos requeridos', 'Completa todos los campos.');
       return;
     }
 
-    Alert.alert(
-      'INMOSPOT',
-      'Cambios visualizados correctamente. Aún no se guardan en el servidor.',
-      [{ text: 'Aceptar', onPress: () => router.replace('/clientes') }]
-    );
+    if (!correo.includes('@')) {
+      Alert.alert('Correo inválido', 'Ingresa un correo electrónico válido.');
+      return;
+    }
+
+    if (!params.id) {
+      Alert.alert('INMOSPOT', 'No se encontró el ID del cliente.');
+      return;
+    }
+
+    if (!sesion) {
+      router.replace('/login');
+      return;
+    }
+
+    try {
+      setCargando(true);
+
+      await api.put(
+        `/cliente/${params.id}`,
+        {
+          nombre: nombre.trim(),
+          apellido: apellido.trim(),
+          telefono: telefono.trim(),
+          correo: correo.trim(),
+          direccion: direccion.trim(),
+          tipo,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+          },
+        }
+      );
+
+      Alert.alert(
+        'INMOSPOT',
+        'Cliente actualizado correctamente.',
+        [
+          {
+            text: 'Aceptar',
+            onPress: () => router.replace('/clientes'),
+          },
+        ]
+      );
+    } catch (error) {
+      Alert.alert(
+        'INMOSPOT',
+        'No se pudieron guardar los cambios del cliente.'
+      );
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
@@ -137,13 +198,19 @@ export default function EditarClienteScreen() {
           <TouchableOpacity
             style={styles.botonGuardar}
             onPress={guardarCambios}
+            disabled={cargando}
           >
-            <Text style={styles.textoGuardar}>Guardar cambios</Text>
+            {cargando ? (
+              <ActivityIndicator color="#142D4E" />
+            ) : (
+              <Text style={styles.textoGuardar}>Guardar cambios</Text>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.botonCancelar}
             onPress={() => router.back()}
+            disabled={cargando}
           >
             <Text style={styles.textoCancelar}>Cancelar</Text>
           </TouchableOpacity>

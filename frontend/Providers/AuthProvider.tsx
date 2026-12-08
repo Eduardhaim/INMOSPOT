@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AuthContext } from "../Contexts/AuthContext";
-import { Usuario } from "../Modelos/Usuario";
+import { Usuario } from "../Modelos/Usuarios";
 
 export function AuthProvider({
   children,

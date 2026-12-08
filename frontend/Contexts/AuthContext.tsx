@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import { Usuario } from "../Modelos/Usuario";
+import { Usuario } from "../Modelos/Usuarios";
 
 export interface AuthContextType {
   token: string | null;

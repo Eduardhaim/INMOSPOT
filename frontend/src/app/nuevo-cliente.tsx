@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -17,6 +17,15 @@ import api from '../../service/Api';
 
 const tipos = ['Comprador', 'Vendedor', 'Arrendatario', 'Propietario'];
 
+type Usuario = {
+  id: number;
+  nombre: string;
+  apellido: string;
+  correo: string;
+  rol: string;
+  clienteId: number | null;
+};
+
 export default function NuevoClienteScreen() {
   const { sesion } = useSesion();
 
@@ -26,7 +35,45 @@ export default function NuevoClienteScreen() {
   const [correo, setCorreo] = useState('');
   const [direccion, setDireccion] = useState('');
   const [tipo, setTipo] = useState('');
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [usuarioSeleccionado, setUsuarioSeleccionado] = useState<number | null>(null);
+  const [cargandoUsuarios, setCargandoUsuarios] = useState(false);
   const [cargando, setCargando] = useState(false);
+
+  useEffect(() => {
+    const cargarUsuarios = async () => {
+      if (!sesion) {
+        router.replace('/login');
+        return;
+      }
+
+      try {
+        setCargandoUsuarios(true);
+
+        const respuesta = await api.get<Usuario[]>('/usuario', {
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+          },
+        });
+
+        setUsuarios(respuesta.data);
+      } catch (error: any) {
+        Alert.alert(
+          'INMOSPOT',
+          error.response?.data?.mensaje || 'No se pudieron cargar los usuarios.'
+        );
+      } finally {
+        setCargandoUsuarios(false);
+      }
+    };
+
+    cargarUsuarios();
+  }, [sesion]);
+
+  const usuariosDisponibles = usuarios.filter((usuario) =>
+    usuario.clienteId === null &&
+    usuario.rol.toLowerCase() === tipo.toLowerCase()
+  );
 
   const guardarCliente = async () => {
     if (
@@ -34,10 +81,9 @@ export default function NuevoClienteScreen() {
       !apellido.trim() ||
       !telefono.trim() ||
       !correo.trim() ||
-      !direccion.trim() ||
       !tipo
     ) {
-      Alert.alert('Campos requeridos', 'Completa todos los campos.');
+      Alert.alert('Campos requeridos', 'Completa los campos obligatorios.');
       return;
     }
 
@@ -54,22 +100,23 @@ export default function NuevoClienteScreen() {
     try {
       setCargando(true);
 
-      await api.post(
-        '/cliente',
-        {
-          nombre: nombre.trim(),
-          apellido: apellido.trim(),
-          telefono: telefono.trim(),
-          correo: correo.trim(),
-          direccion: direccion.trim(),
-          tipo,
+      const datosCliente = {
+        nombre: nombre.trim(),
+        apellido: apellido.trim(),
+        telefono: telefono.trim(),
+        correo: correo.trim(),
+        direccion: direccion.trim() || undefined,
+        tipo: tipo.toLowerCase(),
+        ...(usuarioSeleccionado !== null && {
+          usuarioId: usuarioSeleccionado,
+        }),
+      };
+
+      await api.post('/cliente', datosCliente, {
+        headers: {
+          Authorization: `Bearer ${sesion.token}`,
         },
-        {
-          headers: {
-            Authorization: `Bearer ${sesion.token}`,
-          },
-        }
-      );
+      });
 
       Alert.alert(
         'INMOSPOT',
@@ -81,10 +128,11 @@ export default function NuevoClienteScreen() {
           },
         ]
       );
-    } catch (error) {
+    } catch (error: any) {
       Alert.alert(
         'INMOSPOT',
-        'No se pudo registrar el cliente. Verifica los datos e intenta nuevamente.'
+        error.response?.data?.mensaje ||
+          'No se pudo registrar el cliente. Verifica los datos e intenta nuevamente.'
       );
     } finally {
       setCargando(false);
@@ -146,7 +194,7 @@ export default function NuevoClienteScreen() {
             onChangeText={setCorreo}
           />
 
-          <Text style={styles.etiqueta}>Dirección</Text>
+          <Text style={styles.etiqueta}>Dirección (opcional)</Text>
           <TextInput
             style={[styles.input, styles.direccion]}
             placeholder="Dirección del cliente"
@@ -165,7 +213,10 @@ export default function NuevoClienteScreen() {
                   styles.opcion,
                   tipo === item && styles.opcionActiva,
                 ]}
-                onPress={() => setTipo(item)}
+                onPress={() => {
+                  setTipo(item);
+                  setUsuarioSeleccionado(null);
+                }}
               >
                 <Text
                   style={[
@@ -178,6 +229,57 @@ export default function NuevoClienteScreen() {
               </TouchableOpacity>
             ))}
           </View>
+
+          <Text style={styles.etiqueta}>
+            Asociar cuenta de usuario (opcional)
+          </Text>
+
+          {!tipo ? (
+            <Text style={styles.mensaje}>
+              Primero selecciona el tipo de cliente.
+            </Text>
+          ) : cargandoUsuarios ? (
+            <ActivityIndicator size="small" color="#142D4E" />
+          ) : usuariosDisponibles.length === 0 ? (
+            <Text style={styles.mensaje}>
+              No hay usuarios disponibles para este tipo de cliente.
+            </Text>
+          ) : (
+            usuariosDisponibles.map((usuario) => (
+              <TouchableOpacity
+                key={usuario.id}
+                style={[
+                  styles.usuario,
+                  usuarioSeleccionado === usuario.id &&
+                    styles.usuarioActivo,
+                ]}
+                onPress={() =>
+                  setUsuarioSeleccionado(
+                    usuarioSeleccionado === usuario.id ? null : usuario.id
+                  )
+                }
+              >
+                <Text
+                  style={[
+                    styles.nombreUsuario,
+                    usuarioSeleccionado === usuario.id &&
+                      styles.textoUsuarioActivo,
+                  ]}
+                >
+                  {usuario.nombre} {usuario.apellido}
+                </Text>
+                <Text
+                  style={[
+                    styles.correoUsuario,
+                    usuarioSeleccionado === usuario.id &&
+                      styles.textoUsuarioActivo,
+                  ]}
+                >
+                  {usuario.correo}
+                </Text>
+              </TouchableOpacity>
+            ))
+          )}
 
           <TouchableOpacity
             style={styles.botonGuardar}
@@ -298,11 +400,39 @@ const styles = StyleSheet.create({
   textoActivo: {
     color: '#FFFFFF',
   },
+  usuario: {
+    borderWidth: 1,
+    borderColor: '#D9E0E8',
+    borderRadius: 9,
+    padding: 12,
+    marginBottom: 10,
+  },
+  usuarioActivo: {
+    backgroundColor: '#142D4E',
+    borderColor: '#142D4E',
+  },
+  nombreUsuario: {
+    color: '#142D4E',
+    fontWeight: 'bold',
+  },
+  correoUsuario: {
+    color: '#777777',
+    fontSize: 12,
+    marginTop: 4,
+  },
+  textoUsuarioActivo: {
+    color: '#FFFFFF',
+  },
+  mensaje: {
+    color: '#777777',
+    marginBottom: 20,
+  },
   botonGuardar: {
     backgroundColor: '#D9A441',
     padding: 15,
     borderRadius: 9,
     alignItems: 'center',
+    marginTop: 15,
   },
   textoGuardar: {
     color: '#142D4E',

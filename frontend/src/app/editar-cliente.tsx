@@ -1,4 +1,5 @@
-import { useState } from 'react';
+
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,7 +15,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useSesion } from '../../Componentes/SesionContext';
 import api from '../../service/Api';
 
-const tipos = ['Comprador', 'Vendedor', 'Arrendatario', 'Propietario'];
+type Usuario = {
+  id: number;
+  nombre: string;
+  apellido: string;
+  correo: string;
+  rol: string;
+  clienteId: number | null;
+};
 
 export default function EditarClienteScreen() {
   const params = useLocalSearchParams<{
@@ -34,8 +42,55 @@ export default function EditarClienteScreen() {
   const [telefono, setTelefono] = useState(params.telefono || '');
   const [correo, setCorreo] = useState(params.correo || '');
   const [direccion, setDireccion] = useState(params.direccion || '');
-  const [tipo, setTipo] = useState(params.tipo || '');
+  const [tipo] = useState(params.tipo || '');
+
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [usuarioSeleccionado, setUsuarioSeleccionado] = useState<number | null>(null);
+  const [cargandoUsuarios, setCargandoUsuarios] = useState(true);
   const [cargando, setCargando] = useState(false);
+
+  useEffect(() => {
+    const cargarUsuarios = async () => {
+      if (!sesion) {
+        router.replace('/login');
+        return;
+      }
+
+      try {
+        setCargandoUsuarios(true);
+
+        const respuesta = await api.get<Usuario[]>('/usuario', {
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+          },
+        });
+
+        setUsuarios(respuesta.data);
+      } catch (error: any) {
+        Alert.alert(
+          'INMOSPOT',
+          error.response?.data?.mensaje ||
+            'No se pudieron consultar los usuarios.'
+        );
+      } finally {
+        setCargandoUsuarios(false);
+      }
+    };
+
+    cargarUsuarios();
+  }, [sesion]);
+
+  const clienteId = Number(params.id);
+
+  const tieneCuentaAsociada = usuarios.some(
+    (usuario) => usuario.clienteId === clienteId
+  );
+
+  const usuariosDisponibles = usuarios.filter(
+    (usuario) =>
+      usuario.clienteId === null &&
+      usuario.rol.toLowerCase() === tipo.toLowerCase()
+  );
 
   const guardarCambios = async () => {
     if (
@@ -43,10 +98,9 @@ export default function EditarClienteScreen() {
       !apellido.trim() ||
       !telefono.trim() ||
       !correo.trim() ||
-      !direccion.trim() ||
       !tipo
     ) {
-      Alert.alert('Campos requeridos', 'Completa todos los campos.');
+      Alert.alert('Campos requeridos', 'Completa los campos obligatorios.');
       return;
     }
 
@@ -68,16 +122,21 @@ export default function EditarClienteScreen() {
     try {
       setCargando(true);
 
+      const datosCliente = {
+        nombre: nombre.trim(),
+        apellido: apellido.trim(),
+        telefono: telefono.trim(),
+        correo: correo.trim(),
+        direccion: direccion.trim() || undefined,
+        tipo: tipo.toLowerCase(),
+        ...(!tieneCuentaAsociada && usuarioSeleccionado !== null && {
+          usuarioId: usuarioSeleccionado,
+        }),
+      };
+
       await api.put(
         `/cliente/${params.id}`,
-        {
-          nombre: nombre.trim(),
-          apellido: apellido.trim(),
-          telefono: telefono.trim(),
-          correo: correo.trim(),
-          direccion: direccion.trim(),
-          tipo,
-        },
+        datosCliente,
         {
           headers: {
             Authorization: `Bearer ${sesion.token}`,
@@ -95,10 +154,11 @@ export default function EditarClienteScreen() {
           },
         ]
       );
-    } catch (error) {
+    } catch (error: any) {
       Alert.alert(
         'INMOSPOT',
-        'No se pudieron guardar los cambios del cliente.'
+        error.response?.data?.mensaje ||
+          'No se pudieron guardar los cambios del cliente.'
       );
     } finally {
       setCargando(false);
@@ -160,7 +220,7 @@ export default function EditarClienteScreen() {
             autoCapitalize="none"
           />
 
-          <Text style={styles.etiqueta}>Dirección</Text>
+          <Text style={styles.etiqueta}>Dirección (opcional)</Text>
           <TextInput
             style={[styles.input, styles.direccion]}
             value={direccion}
@@ -172,28 +232,70 @@ export default function EditarClienteScreen() {
           <Text style={styles.etiqueta}>Tipo de cliente</Text>
 
           <View style={styles.roles}>
-            {tipos.map((item) => (
-              <TouchableOpacity
-                key={item}
-                style={[
-                  styles.opcion,
-                  tipo.toLowerCase() === item.toLowerCase() &&
-                    styles.opcionActiva,
-                ]}
-                onPress={() => setTipo(item)}
-              >
-                <Text
-                  style={[
-                    styles.textoOpcion,
-                    tipo.toLowerCase() === item.toLowerCase() &&
-                      styles.textoActivo,
-                  ]}
-                >
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            <View style={styles.opcionActiva}>
+              <Text style={styles.textoActivo}>{tipo}</Text>
+            </View>
           </View>
+
+          {!tieneCuentaAsociada && (
+            <>
+              <Text style={styles.etiqueta}>
+                Asociar cuenta de usuario (opcional)
+              </Text>
+
+              {cargandoUsuarios ? (
+                <ActivityIndicator size="small" color="#142D4E" />
+              ) : usuariosDisponibles.length === 0 ? (
+                <Text style={styles.mensaje}>
+                  No hay usuarios disponibles para este tipo de cliente.
+                </Text>
+              ) : (
+                usuariosDisponibles.map((usuario) => (
+                  <TouchableOpacity
+                    key={usuario.id}
+                    style={[
+                      styles.usuario,
+                      usuarioSeleccionado === usuario.id &&
+                        styles.usuarioActivo,
+                    ]}
+                    onPress={() =>
+                      setUsuarioSeleccionado(
+                        usuarioSeleccionado === usuario.id
+                          ? null
+                          : usuario.id
+                      )
+                    }
+                  >
+                    <Text
+                      style={[
+                        styles.nombreUsuario,
+                        usuarioSeleccionado === usuario.id &&
+                          styles.textoUsuarioActivo,
+                      ]}
+                    >
+                      {usuario.nombre} {usuario.apellido}
+                    </Text>
+
+                    <Text
+                      style={[
+                        styles.correoUsuario,
+                        usuarioSeleccionado === usuario.id &&
+                          styles.textoUsuarioActivo,
+                      ]}
+                    >
+                      {usuario.correo}
+                    </Text>
+                  </TouchableOpacity>
+                ))
+              )}
+            </>
+          )}
+
+          {tieneCuentaAsociada && (
+            <Text style={styles.mensaje}>
+              Este cliente ya tiene una cuenta de usuario asociada.
+            </Text>
+          )}
 
           <TouchableOpacity
             style={styles.botonGuardar}
@@ -295,24 +397,44 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 25,
   },
-  opcion: {
-    width: '48%',
+  opcionActiva: {
+    backgroundColor: '#142D4E',
+    borderColor: '#142D4E',
     borderWidth: 1,
-    borderColor: '#D9E0E8',
     borderRadius: 9,
     padding: 12,
     alignItems: 'center',
   },
-  opcionActiva: {
+  textoActivo: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  usuario: {
+    borderWidth: 1,
+    borderColor: '#D9E0E8',
+    borderRadius: 9,
+    padding: 12,
+    marginBottom: 10,
+  },
+  usuarioActivo: {
     backgroundColor: '#142D4E',
     borderColor: '#142D4E',
   },
-  textoOpcion: {
-    color: '#26374A',
-    fontWeight: '600',
+  nombreUsuario: {
+    color: '#142D4E',
+    fontWeight: 'bold',
   },
-  textoActivo: {
+  correoUsuario: {
+    color: '#777777',
+    fontSize: 12,
+    marginTop: 4,
+  },
+  textoUsuarioActivo: {
     color: '#FFFFFF',
+  },
+  mensaje: {
+    color: '#777777',
+    marginBottom: 20,
   },
   botonGuardar: {
     backgroundColor: '#D9A441',

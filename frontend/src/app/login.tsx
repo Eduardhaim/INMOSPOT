@@ -43,11 +43,12 @@ export default function Login() {
 
       iniciarSesion(respuesta.data);
 
-      router.replace('/inicio');
-    } catch (error) {
+        router.replace('/inicio');
+    } catch (error: any) {
       Alert.alert(
         'Error al iniciar sesión',
-        'No se pudo iniciar sesión. Verifica tus datos y la conexión con el servidor.'
+        error.response?.data?.mensaje ||
+          'No se pudo iniciar sesión. Verifica tus datos y la conexión con el servidor.'
       );
     } finally {
       setCargando(false);

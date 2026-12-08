@@ -60,11 +60,12 @@ export default function ClientesScreen() {
         },
       });
 
-      setClientes(respuesta.data);
-    } catch (error) {
+            setClientes(respuesta.data);
+    } catch (error: any) {
       Alert.alert(
         'INMOSPOT',
-        'No se pudieron cargar los clientes. Intenta nuevamente.'
+        error.response?.data?.mensaje ||
+          'No se pudieron cargar los clientes. Intenta nuevamente.'
       );
     } finally {
       setCargando(false);
@@ -96,10 +97,11 @@ export default function ClientesScreen() {
               );
 
               Alert.alert('INMOSPOT', 'Cliente eliminado correctamente.');
-            } catch (error) {
+             } catch (error: any) {
               Alert.alert(
                 'INMOSPOT',
-                'No se pudo eliminar el cliente.'
+                error.response?.data?.mensaje ||
+                  'No se pudo eliminar el cliente.'
               );
             }
           },

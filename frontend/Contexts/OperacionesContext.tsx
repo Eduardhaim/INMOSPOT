@@ -9,6 +9,8 @@ export interface OperacionesContextType {
     operaciones: Operacion[];
     contratos: Contrato[];
     pagos: Pago[];
+
+    cargarSolicitudes: () => Promise<void>;
 }
 
 export const OperacionesContext = createContext<OperacionesContextType | null>(null);

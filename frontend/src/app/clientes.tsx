@@ -1,6 +1,8 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,37 +12,18 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSesion } from '../../Componentes/SesionContext';
+import api from '../../service/Api';
 
-const clientesIniciales = [
-  {
-    id: 1,
-    nombre: 'María López',
-    correo: 'maria@gmail.com',
-    telefono: '9999-1234',
-    tipo: 'Comprador',
-  },
-  {
-    id: 2,
-    nombre: 'Carlos Martínez',
-    correo: 'carlos@gmail.com',
-    telefono: '9888-5678',
-    tipo: 'Vendedor',
-  },
-  {
-    id: 3,
-    nombre: 'Ana García',
-    correo: 'ana@gmail.com',
-    telefono: '9777-1234',
-    tipo: 'Arrendatario',
-  },
-  {
-    id: 4,
-    nombre: 'José Hernández',
-    correo: 'jose@gmail.com',
-    telefono: '9666-5678',
-    tipo: 'Propietario',
-  },
-];
+type Cliente = {
+  id: number;
+  nombre: string;
+  apellido: string;
+  correo: string;
+  telefono: string;
+  direccion: string;
+  tipo: string;
+};
 
 const tipos = [
   'Todos',
@@ -51,18 +34,91 @@ const tipos = [
 ];
 
 export default function ClientesScreen() {
+  const { sesion } = useSesion();
+
   const [busqueda, setBusqueda] = useState('');
-  const [clientes, setClientes] = useState(clientesIniciales);
+  const [clientes, setClientes] = useState<Cliente[]>([]);
   const [tipoSeleccionado, setTipoSeleccionado] = useState('Todos');
+  const [cargando, setCargando] = useState(true);
+
+  useEffect(() => {
+    cargarClientes();
+  }, []);
+
+  const cargarClientes = async () => {
+    if (!sesion) {
+      router.replace('/login');
+      return;
+    }
+
+    try {
+      setCargando(true);
+
+      const respuesta = await api.get('/cliente', {
+        headers: {
+          Authorization: `Bearer ${sesion.token}`,
+        },
+      });
+
+      setClientes(respuesta.data);
+    } catch (error) {
+      Alert.alert(
+        'INMOSPOT',
+        'No se pudieron cargar los clientes. Intenta nuevamente.'
+      );
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const eliminarCliente = (id: number) => {
+    Alert.alert(
+      'Eliminar cliente',
+      '¿Estás seguro de que deseas eliminar este cliente?',
+      [
+        {
+          text: 'Cancelar',
+          style: 'cancel',
+        },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/cliente/${id}`, {
+                headers: {
+                  Authorization: `Bearer ${sesion?.token}`,
+                },
+              });
+
+              setClientes((actuales) =>
+                actuales.filter((cliente) => cliente.id !== id)
+              );
+
+              Alert.alert('INMOSPOT', 'Cliente eliminado correctamente.');
+            } catch (error) {
+              Alert.alert(
+                'INMOSPOT',
+                'No se pudo eliminar el cliente.'
+              );
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const clientesFiltrados = clientes.filter((cliente) => {
-    const coincideNombre = cliente.nombre
-      .toLowerCase()
-      .includes(busqueda.toLowerCase());
+    const nombreCompleto =
+      `${cliente.nombre} ${cliente.apellido}`.toLowerCase();
+
+    const coincideNombre = nombreCompleto.includes(
+      busqueda.toLowerCase()
+    );
 
     const coincideTipo =
       tipoSeleccionado === 'Todos' ||
-      cliente.tipo === tipoSeleccionado;
+      cliente.tipo.toLowerCase() === tipoSeleccionado.toLowerCase();
 
     return coincideNombre && coincideTipo;
   });
@@ -129,60 +185,67 @@ export default function ClientesScreen() {
           Lista de clientes ({clientesFiltrados.length})
         </Text>
 
-        {clientesFiltrados.map((cliente) => (
-          <View style={styles.tarjeta} key={cliente.id}>
-            <View style={styles.fila}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarTexto}>
-                  {cliente.nombre.charAt(0)}
-                </Text>
+        {cargando ? (
+          <ActivityIndicator size="large" color="#142D4E" />
+        ) : (
+          <>
+            {clientesFiltrados.map((cliente) => (
+              <View style={styles.tarjeta} key={cliente.id}>
+                <View style={styles.fila}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarTexto}>
+                      {cliente.nombre.charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+
+                  <View style={styles.informacion}>
+                    <Text style={styles.nombre}>
+                      {cliente.nombre} {cliente.apellido}
+                    </Text>
+                    <Text style={styles.tipo}>{cliente.tipo}</Text>
+                  </View>
+                </View>
+
+                <Text style={styles.dato}>✉ {cliente.correo}</Text>
+                <Text style={styles.dato}>☎ {cliente.telefono}</Text>
+
+                <View style={styles.botones}>
+                  <TouchableOpacity
+                    style={styles.editar}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/editar-cliente',
+                        params: {
+                          id: String(cliente.id),
+                          nombre: cliente.nombre,
+                          apellido: cliente.apellido,
+                          correo: cliente.correo,
+                          telefono: cliente.telefono,
+                          direccion: cliente.direccion,
+                          tipo: cliente.tipo,
+                        },
+                      })
+                    }
+                  >
+                    <Text style={styles.textoEditar}>Editar</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.eliminar}
+                    onPress={() => eliminarCliente(cliente.id)}
+                  >
+                    <Text style={styles.textoEliminar}>Eliminar</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
+            ))}
 
-              <View style={styles.informacion}>
-                <Text style={styles.nombre}>{cliente.nombre}</Text>
-                <Text style={styles.tipo}>{cliente.tipo}</Text>
-              </View>
-            </View>
-
-            <Text style={styles.dato}>✉ {cliente.correo}</Text>
-            <Text style={styles.dato}>☎ {cliente.telefono}</Text>
-
-            <View style={styles.botones}>
-              <TouchableOpacity
-                style={styles.editar}
-                onPress={() =>
-                  router.push({
-                    pathname: '/editar-cliente',
-                    params: {
-                      nombre: cliente.nombre,
-                      correo: cliente.correo,
-                      telefono: cliente.telefono,
-                      tipo: cliente.tipo,
-                    },
-                  })
-                }
-              >
-                <Text style={styles.textoEditar}>Editar</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.eliminar}
-                onPress={() => {
-                  setClientes((actuales) =>
-                    actuales.filter((item) => item.id !== cliente.id)
-                  );
-                }}
-              >
-                <Text style={styles.textoEliminar}>Eliminar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ))}
-
-        {clientesFiltrados.length === 0 && (
-          <Text style={styles.vacio}>
-            No se encontraron clientes.
-          </Text>
+            {clientesFiltrados.length === 0 && (
+              <Text style={styles.vacio}>
+                No se encontraron clientes.
+              </Text>
+            )}
+          </>
         )}
       </ScrollView>
     </View>
@@ -367,3 +430,4 @@ const styles = StyleSheet.create({
     marginTop: 30,
   },
 });
+

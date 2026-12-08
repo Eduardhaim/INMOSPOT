@@ -1,5 +1,5 @@
-
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,12 +8,44 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-
-// Rol de ejemplo para probar el menú
-const rolUsuario = 'agente';
+import { useState } from 'react';
+import { useSesion } from '../../Componentes/SesionContext';
+import api from '../../service/Api';
 
 export default function InicioScreen() {
-  const esAgente = rolUsuario === 'agente';
+  const { sesion, cerrarSesion } = useSesion();
+  const [cargando, setCargando] = useState(false);
+
+  const rolUsuario = sesion?.usuario.rol || '';
+  const esAgente = rolUsuario.toLowerCase() === 'agente';
+
+  const salir = async () => {
+    if (cargando) return;
+
+    setCargando(true);
+
+    try {
+      await api.post(
+        '/logout',
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${sesion?.token}`,
+          },
+        }
+      );
+    } catch (error) {
+      // Aunque falle la petición, se limpiará la sesión local.
+    } finally {
+      cerrarSesion();
+      setCargando(false);
+      router.replace('/login');
+    }
+  };
+
+  if (!sesion) {
+    return null;
+  }
 
   return (
     <View style={styles.contenedor}>
@@ -88,9 +120,12 @@ export default function InicioScreen() {
 
         <TouchableOpacity
           style={styles.cerrar}
-          onPress={() => router.replace('/login')}
+          onPress={salir}
+          disabled={cargando}
         >
-          <Text style={styles.textoCerrar}>Cerrar sesión</Text>
+          <Text style={styles.textoCerrar}>
+            {cargando ? 'Cerrando sesión...' : 'Cerrar sesión'}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
 
@@ -201,4 +236,3 @@ const styles = StyleSheet.create({
     color: '#778394',
   },
 });
-

@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -11,24 +12,83 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSesion } from '../../Componentes/SesionContext';
+import api from '../../service/Api';
 
 const tipos = ['Comprador', 'Vendedor', 'Arrendatario', 'Propietario'];
 
 export default function NuevoClienteScreen() {
+  const { sesion } = useSesion();
+
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [telefono, setTelefono] = useState('');
   const [correo, setCorreo] = useState('');
   const [direccion, setDireccion] = useState('');
   const [tipo, setTipo] = useState('');
+  const [cargando, setCargando] = useState(false);
 
-  const guardarCliente = () => {
-    if (!nombre || !apellido || !telefono || !correo || !direccion || !tipo) {
+  const guardarCliente = async () => {
+    if (
+      !nombre.trim() ||
+      !apellido.trim() ||
+      !telefono.trim() ||
+      !correo.trim() ||
+      !direccion.trim() ||
+      !tipo
+    ) {
       Alert.alert('Campos requeridos', 'Completa todos los campos.');
       return;
     }
 
-    Alert.alert('INMOSPOT', 'Formulario de cliente listo.');
+    if (!correo.includes('@')) {
+      Alert.alert('Correo inválido', 'Ingresa un correo electrónico válido.');
+      return;
+    }
+
+    if (!sesion) {
+      router.replace('/login');
+      return;
+    }
+
+    try {
+      setCargando(true);
+
+      await api.post(
+        '/cliente',
+        {
+          nombre: nombre.trim(),
+          apellido: apellido.trim(),
+          telefono: telefono.trim(),
+          correo: correo.trim(),
+          direccion: direccion.trim(),
+          tipo,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+          },
+        }
+      );
+
+      Alert.alert(
+        'INMOSPOT',
+        'Cliente registrado correctamente.',
+        [
+          {
+            text: 'Aceptar',
+            onPress: () => router.replace('/clientes'),
+          },
+        ]
+      );
+    } catch (error) {
+      Alert.alert(
+        'INMOSPOT',
+        'No se pudo registrar el cliente. Verifica los datos e intenta nuevamente.'
+      );
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
@@ -122,13 +182,19 @@ export default function NuevoClienteScreen() {
           <TouchableOpacity
             style={styles.botonGuardar}
             onPress={guardarCliente}
+            disabled={cargando}
           >
-            <Text style={styles.textoGuardar}>Guardar cliente</Text>
+            {cargando ? (
+              <ActivityIndicator color="#142D4E" />
+            ) : (
+              <Text style={styles.textoGuardar}>Guardar cliente</Text>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.botonCancelar}
             onPress={() => router.push('/clientes')}
+            disabled={cargando}
           >
             <Text style={styles.textoCancelar}>Cancelar</Text>
           </TouchableOpacity>
@@ -253,4 +319,3 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
-

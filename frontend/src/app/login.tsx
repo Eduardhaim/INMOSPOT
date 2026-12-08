@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   Alert,
@@ -12,20 +11,47 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
+import api from '../../service/Api';
+import { useSesion } from '../../Componentes/SesionContext';
+import type { DatosSesion } from '../../Modelos/Usuarios';
 
 export default function Login() {
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
+  const [cargando, setCargando] = useState(false);
 
-  const iniciarSesion = () => {
-    if (!correo || !contrasena) {
-      Alert.alert('Campos requeridos', 'Ingresa tu correo y contraseña.');
+  const { iniciarSesion } = useSesion();
+
+  const iniciar = async () => {
+    if (!correo.trim() || !contrasena) {
+      Alert.alert(
+        'Campos requeridos',
+        'Ingresa tu correo y contraseña.'
+      );
       return;
     }
 
-    Alert.alert('INMOSPOT', 'Pantalla de inicio de sesión lista.');
+    try {
+      setCargando(true);
+
+      const respuesta = await api.post<DatosSesion>('/login', {
+        correo: correo.trim(),
+        contrasena,
+      });
+
+      iniciarSesion(respuesta.data);
+
+      router.replace('/inicio');
+    } catch (error) {
+      Alert.alert(
+        'Error al iniciar sesión',
+        'No se pudo iniciar sesión. Verifica tus datos y la conexión con el servidor.'
+      );
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
@@ -55,6 +81,7 @@ export default function Login() {
           </Text>
 
           <Text style={styles.etiqueta}>Correo electrónico</Text>
+
           <TextInput
             style={styles.input}
             placeholder="ejemplo@correo.com"
@@ -66,6 +93,7 @@ export default function Login() {
           />
 
           <Text style={styles.etiqueta}>Contraseña</Text>
+
           <View style={styles.contenedorPassword}>
             <TextInput
               style={styles.inputPassword}
@@ -87,15 +115,19 @@ export default function Login() {
 
           <TouchableOpacity
             style={styles.boton}
-            onPress={iniciarSesion}
+            onPress={iniciar}
+            disabled={cargando}
           >
-            <Text style={styles.textoBoton}>Iniciar sesión</Text>
+            <Text style={styles.textoBoton}>
+              {cargando ? 'Iniciando sesión...' : 'Iniciar sesión'}
+            </Text>
           </TouchableOpacity>
 
           <View style={styles.registro}>
             <Text style={styles.textoRegistro}>
               ¿No tienes una cuenta?
             </Text>
+
             <Link href="/registro" style={styles.enlace}>
               Regístrate
             </Link>

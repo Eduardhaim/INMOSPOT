@@ -1,0 +1,156 @@
+import { StyleSheet } from "react-native";
+
+export const Colores = {
+  navy: "#2F4156",
+  teal: "#567C8D",
+  skyBlue: "#C8D9E6",
+  beige: "#F5EFEB",
+  white: "#FFFFFF",
+
+
+  textoOscuro: "#1F2D3D",
+  textoSecundario: "#56687A",
+  bordeSuave: "#DCE5EE",
+  exitoFondo: "#E6F4EE",
+  exitoTexto: "#1E6F50",
+  errorFondo: "#FCEAEA",
+  errorTexto: "#B42318",
+  peligro: "#C0392B",
+  infoFondo: "#E9F1F7",
+};
+
+export const EstilosGlobales = StyleSheet.create({
+  pantalla: {
+    flex: 1,
+    backgroundColor: Colores.beige,
+  },
+  tarjeta: {
+    backgroundColor: Colores.white,
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: Colores.bordeSuave,
+    shadowColor: Colores.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
+    gap: 6,
+  },
+  tituloSeccion: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: Colores.navy,
+  },
+  subtitulo: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colores.teal,
+  },
+  texto: {
+    fontSize: 14,
+    color: Colores.textoOscuro,
+  },
+  textoSecundario: {
+    fontSize: 13,
+    color: Colores.textoSecundario,
+  },
+  input: {
+    backgroundColor: Colores.white,
+    borderWidth: 1,
+    borderColor: Colores.skyBlue,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: Colores.textoOscuro,
+  },
+  botonPrimario: {
+    backgroundColor: Colores.navy,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  textoBotonPrimario: {
+    color: Colores.white,
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  botonSecundario: {
+    backgroundColor: Colores.teal,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  textoBotonSecundario: {
+    color: Colores.white,
+    fontWeight: "600",
+    fontSize: 13,
+  },
+  botonSuave: {
+    backgroundColor: Colores.skyBlue,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  textoBotonSuave: {
+    color: Colores.navy,
+    fontWeight: "600",
+    fontSize: 13,
+  },
+  botonPeligro: {
+    backgroundColor: Colores.errorFondo,
+    borderWidth: 1,
+    borderColor: "#F3C2C2",
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  textoBotonPeligro: {
+    color: Colores.errorTexto,
+    fontWeight: "600",
+    fontSize: 13,
+  },
+  chip: {
+    backgroundColor: Colores.beige,
+    borderWidth: 1,
+    borderColor: Colores.skyBlue,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  chipActivo: {
+    backgroundColor: Colores.teal,
+    borderColor: Colores.teal,
+  },
+  textoChip: {
+    color: Colores.navy,
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  textoChipActivo: {
+    color: Colores.white,
+    fontWeight: "700",
+  },
+  badge: {
+    alignSelf: "flex-start",
+    backgroundColor: Colores.skyBlue,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  textoBadge: {
+    color: Colores.navy,
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+  },
+});

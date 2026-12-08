@@ -1,11 +1,16 @@
+
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
+    "name": "INMOSPOT",
+    "slug": "inmospot",
     "version": "1.0.0",
+    "scheme": "inmospot",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router"
+    ],
     "ios": {
       "supportsTablet": true
     },

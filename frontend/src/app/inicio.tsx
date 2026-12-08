@@ -7,10 +7,11 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
+import { router, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { useSesion } from '../../Componentes/SesionContext';
 import api from '../../service/Api';
+
 
 export default function InicioScreen() {
   const { sesion, cerrarSesion } = useSesion();
@@ -34,8 +35,12 @@ export default function InicioScreen() {
           },
         }
       );
-    } catch (error) {
-      // Aunque falle la petición, se limpiará la sesión local.
+ } catch (error: any) {
+      Alert.alert(
+        'INMOSPOT',
+        error.response?.data?.mensaje ||
+          'No se pudo cerrar la sesión en el servidor.'
+      );
     } finally {
       cerrarSesion();
       setCargando(false);
@@ -43,10 +48,9 @@ export default function InicioScreen() {
     }
   };
 
-  if (!sesion) {
-    return null;
-  }
-
+if (!sesion) {
+  return <Redirect href="/login" />;
+}
   return (
     <View style={styles.contenedor}>
       <StatusBar style="light" />

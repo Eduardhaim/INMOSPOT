@@ -65,7 +65,7 @@ const ContenidoApp = () => {
 
   return (
     <SafeAreaView style={styles.contenedor}>
-      {/*<StatusBar backgroundColor={Colores.navy} barStyle="light-content" />*/}
+      <StatusBar backgroundColor={Colores.navy} barStyle="light-content" />
       {renderPantalla()}
       <ModalConfirmacion />
     </SafeAreaView>

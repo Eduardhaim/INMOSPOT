@@ -1,3 +1,4 @@
+require ('dotenv').config();
 const express = require('express')
 const sequelize = require('./db/connection')
 const Usuario = require('./Modelos/Usuario')

@@ -103,7 +103,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await api.post("/logout", null);
       }
     } catch {
-      // Si el token ya venció, igual limpiamos la sesión local.
+     
     } finally {
       setAuthToken(null);
       setToken(null);

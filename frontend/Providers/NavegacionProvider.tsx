@@ -14,16 +14,27 @@ const modalInicial: ConfigModalConfirmacion = {
   alConfirmar: null,
 };
 
-export const NavegacionProvider = ({ children }: { children: ReactNode }) => {
-  const [pantallaActual, setPantallaActual] = useState<Pantalla>("login");
+export const NavegacionProvider = ({
+  children,
+}: {
+  children: ReactNode;
+}) => {
+  const [pantallaActual, setPantallaActual] =
+    useState<Pantalla>("login");
+
   const [historial, setHistorial] = useState<Pantalla[]>([]);
-  const [banner, setBanner] = useState<BannerEstadoData | null>(null);
+
+  const [banner, setBanner] =
+    useState<BannerEstadoData | null>(null);
+
   const [modalConfirmacion, setModalConfirmacion] =
     useState<ConfigModalConfirmacion>(modalInicial);
 
   const irA = useCallback(
     (pantalla: Pantalla) => {
       if (pantalla === pantallaActual) return;
+
+      setBanner(null);
       setHistorial((prev) => [...prev, pantallaActual]);
       setPantallaActual(pantalla);
     },
@@ -31,10 +42,15 @@ export const NavegacionProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const volver = useCallback(() => {
+    setBanner(null);
+
     setHistorial((prev) => {
       if (prev.length === 0) return prev;
+
       const anterior = prev[prev.length - 1];
+
       setPantallaActual(anterior);
+
       return prev.slice(0, -1);
     });
   }, []);
@@ -84,7 +100,9 @@ export const NavegacionProvider = ({ children }: { children: ReactNode }) => {
 
   const confirmarAccion = useCallback(async () => {
     const accion = modalConfirmacion.alConfirmar;
+
     setModalConfirmacion(modalInicial);
+
     if (accion) {
       await accion();
     }

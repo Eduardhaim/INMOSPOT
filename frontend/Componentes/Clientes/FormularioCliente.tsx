@@ -1,3 +1,4 @@
+
 import React, { useContext, useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { ClientesContext } from "../../Contextos/ClientesContext";
@@ -23,6 +24,7 @@ export const FormularioCliente = () => {
     actualizarCliente,
     cargando,
   } = useContext(ClientesContext);
+
   const { mostrarError } = useContext(NavegacionContext);
 
   const [nombre, setNombre] = useState("");
@@ -38,7 +40,7 @@ export const FormularioCliente = () => {
       setApellido(clienteSeleccionado.apellido);
       setTelefono(clienteSeleccionado.telefono);
       setCorreo(clienteSeleccionado.correo);
-      setDireccion(clienteSeleccionado.direccion);
+      setDireccion(clienteSeleccionado.direccion ?? "");
       setTipo(clienteSeleccionado.tipo);
       setUsuarioIdForm(clienteSeleccionado.usuarioId ?? null);
     } else {
@@ -55,6 +57,12 @@ export const FormularioCliente = () => {
   const limpiar = () => {
     seleccionarCliente(null);
     setUsuarioIdForm(null);
+    setNombre("");
+    setApellido("");
+    setTelefono("");
+    setCorreo("");
+    setDireccion("");
+    setTipo("comprador");
   };
 
   const guardar = async () => {
@@ -62,8 +70,7 @@ export const FormularioCliente = () => {
       !nombre.trim() ||
       !apellido.trim() ||
       !telefono.trim() ||
-      !correo.trim() ||
-      !direccion.trim()
+      !correo.trim()
     ) {
       mostrarError("Completa todos los campos obligatorios del cliente.");
       return;
@@ -74,7 +81,7 @@ export const FormularioCliente = () => {
       apellido: apellido.trim(),
       telefono: telefono.trim(),
       correo: correo.trim(),
-      direccion: direccion.trim(),
+      direccion: direccion.trim() || null,
       tipo,
       usuarioId: usuarioIdForm,
     };
@@ -103,6 +110,7 @@ export const FormularioCliente = () => {
         value={nombre}
         onChangeText={setNombre}
       />
+
       <TextInput
         style={EstilosGlobales.input}
         placeholder="Apellido"
@@ -110,6 +118,7 @@ export const FormularioCliente = () => {
         value={apellido}
         onChangeText={setApellido}
       />
+
       <TextInput
         style={EstilosGlobales.input}
         placeholder="Teléfono"
@@ -118,6 +127,7 @@ export const FormularioCliente = () => {
         value={telefono}
         onChangeText={setTelefono}
       />
+
       <TextInput
         style={EstilosGlobales.input}
         placeholder="Correo electrónico"
@@ -127,9 +137,10 @@ export const FormularioCliente = () => {
         value={correo}
         onChangeText={setCorreo}
       />
+
       <TextInput
         style={EstilosGlobales.input}
-        placeholder="Dirección"
+        placeholder="Dirección (opcional)"
         placeholderTextColor={Colores.textoSecundario}
         value={direccion}
         onChangeText={setDireccion}
@@ -138,6 +149,7 @@ export const FormularioCliente = () => {
       <Text style={EstilosGlobales.subtitulo}>
         Tipo de cliente {clienteSeleccionado ? "(bloqueado al editar)" : ""}
       </Text>
+
       <View style={styles.tipos}>
         {tiposCliente.map((t) => (
           <TouchableOpacity
@@ -174,12 +186,15 @@ export const FormularioCliente = () => {
             {clienteSeleccionado ? "Guardar cambios" : "Crear cliente"}
           </Text>
         </TouchableOpacity>
+
         {clienteSeleccionado && (
           <TouchableOpacity
             style={EstilosGlobales.botonSuave}
             onPress={limpiar}
           >
-            <Text style={EstilosGlobales.textoBotonSuave}>Cancelar</Text>
+            <Text style={EstilosGlobales.textoBotonSuave}>
+              Cancelar
+            </Text>
           </TouchableOpacity>
         )}
       </View>

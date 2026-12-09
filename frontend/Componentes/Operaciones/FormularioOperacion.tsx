@@ -1,3 +1,4 @@
+
 import React, { useContext, useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { AuthContext } from "../../Contextos/AuthContext";
@@ -7,14 +8,17 @@ import { Colores, EstilosGlobales } from "../../Tema";
 
 export const FormularioOperacion = () => {
   const { usuario } = useContext(AuthContext);
+
   const {
     solicitudes,
+    operaciones,
     solicitudSeleccionada,
     seleccionarSolicitud,
     cargarSolicitudes,
     crearOperacion,
     cargando,
   } = useContext(OperacionesContext);
+
   const { mostrarError } = useContext(NavegacionContext);
 
   const esAgente = usuario?.rol === "agente";
@@ -22,6 +26,7 @@ export const FormularioOperacion = () => {
   const [solicitudId, setSolicitudId] = useState<number | null>(
     solicitudSeleccionada?.id ?? null
   );
+
   const [monto, setMonto] = useState(
     solicitudSeleccionada?.propiedad
       ? String(solicitudSeleccionada.propiedad.precio)
@@ -37,6 +42,7 @@ export const FormularioOperacion = () => {
   useEffect(() => {
     if (solicitudSeleccionada) {
       setSolicitudId(solicitudSeleccionada.id);
+
       if (solicitudSeleccionada.propiedad) {
         setMonto(String(solicitudSeleccionada.propiedad.precio));
       }
@@ -45,20 +51,35 @@ export const FormularioOperacion = () => {
 
   if (!esAgente) return null;
 
-  const solicitudesAceptadas = solicitudes.filter((s) => s.estado === "aceptada");
+  const solicitudesAceptadas = solicitudes.filter(
+    (s) =>
+      s.estado === "aceptada" &&
+      s.propiedad?.estado === "disponible" &&
+      !operaciones.some((op) => op.solicitudId === s.id)
+  );
+
+  const solicitudValida = solicitudesAceptadas.some(
+    (s) => s.id === solicitudId
+  );
 
   const guardar = async () => {
     const montoNum = Number(monto);
-    if (!solicitudId) {
-      mostrarError("Selecciona una solicitud aceptada.");
+
+    if (!solicitudId || !solicitudValida) {
+      mostrarError("Selecciona una solicitud aceptada y disponible.");
       return;
     }
-    if (Number.isNaN(montoNum) || montoNum <= 0) {
+
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
       mostrarError("Ingresa un monto válido positivo.");
       return;
     }
 
-    const ok = await crearOperacion({ solicitudId, monto: montoNum });
+    const ok = await crearOperacion({
+      solicitudId,
+      monto: montoNum,
+    });
+
     if (ok) {
       seleccionarSolicitud(null);
       setSolicitudId(null);
@@ -72,7 +93,10 @@ export const FormularioOperacion = () => {
         Crear operación (venta o alquiler)
       </Text>
 
-      <Text style={EstilosGlobales.subtitulo}>Solicitudes aceptadas</Text>
+      <Text style={EstilosGlobales.subtitulo}>
+        Solicitudes aceptadas
+      </Text>
+
       {solicitudesAceptadas.length === 0 ? (
         <Text style={EstilosGlobales.textoSecundario}>
           No hay solicitudes aceptadas disponibles.
@@ -87,7 +111,10 @@ export const FormularioOperacion = () => {
             ]}
             onPress={() => {
               setSolicitudId(s.id);
-              if (s.propiedad) setMonto(String(s.propiedad.precio));
+
+              if (s.propiedad) {
+                setMonto(String(s.propiedad.precio));
+              }
             }}
           >
             <Text
@@ -96,10 +123,12 @@ export const FormularioOperacion = () => {
                 solicitudId === s.id && styles.textoOpcionActivo,
               ]}
             >
-              Sol #{s.id} · Prop #{s.propiedadId}{" "}
-              {s.propiedad
-                ? `(${s.propiedad.titulo} · ${s.propiedad.finalidad})`
-                : ""}
+              Solicitud #{s.id} · {s.propiedad?.titulo}
+              {"\n"}
+              {s.propiedad?.finalidad === "venta"
+                ? "Comprador"
+                : "Arrendatario"}
+              : {s.usuario?.nombre} {s.usuario?.apellido}
             </Text>
           </TouchableOpacity>
         ))
@@ -115,9 +144,12 @@ export const FormularioOperacion = () => {
       />
 
       <TouchableOpacity
-        style={EstilosGlobales.botonPrimario}
+        style={[
+          EstilosGlobales.botonPrimario,
+          (cargando || !solicitudValida) && styles.deshabilitado,
+        ]}
         onPress={guardar}
-        disabled={cargando}
+        disabled={cargando || !solicitudValida}
       >
         <Text style={EstilosGlobales.textoBotonPrimario}>
           Registrar operación
@@ -150,5 +182,8 @@ const styles = StyleSheet.create({
   },
   textoOpcionActivo: {
     color: Colores.white,
+  },
+  deshabilitado: {
+    opacity: 0.5,
   },
 });

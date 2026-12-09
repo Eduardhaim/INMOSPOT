@@ -15,6 +15,7 @@ export interface Propiedad {
   estado: EstadoPropiedad;
   clienteId: number;
   usuarioId?: number;
+  titularNombre?: string | null;
 }
 
 export interface PropiedadPayload {

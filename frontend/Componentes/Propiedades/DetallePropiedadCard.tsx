@@ -82,9 +82,11 @@ export const DetallePropiedadCard = () => {
         <Text style={styles.clave}>Características: </Text>
         {prop.caracteristicas}
       </Text>
-      <Text style={EstilosGlobales.textoSecundario}>
-        Cliente titular ID: #{prop.clienteId}
-      </Text>
+      {(esAgente || esTitular) && (
+        <Text style={EstilosGlobales.textoSecundario}>
+          Titular: {prop.titularNombre ?? "No disponible"}
+        </Text>
+      )}
 
       <View style={styles.acciones}>
         {(esAgente || esTitular) && estaDisponible && (

@@ -1,3 +1,4 @@
+
 import React, { useContext, useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { AuthContext } from "../../Contextos/AuthContext";
@@ -7,7 +8,15 @@ import { Colores, EstilosGlobales } from "../../Tema";
 
 export const FormularioPago = () => {
   const { usuario } = useContext(AuthContext);
-  const { contratos, crearPago, cargando } = useContext(OperacionesContext);
+
+  const {
+    contratos,
+    operaciones,
+    pagos,
+    crearPago,
+    cargando,
+  } = useContext(OperacionesContext);
+
   const { mostrarError } = useContext(NavegacionContext);
 
   const esAgente = usuario?.rol === "agente";
@@ -19,16 +28,42 @@ export const FormularioPago = () => {
 
   if (!esAgente) return null;
 
+  const contratosDisponibles = contratos.filter((c) => {
+    const op = operaciones.find((o) => o.id === c.operacionId);
+
+    if (!op || op.estado !== "finalizada") return false;
+
+    if (op.tipo === "alquiler") {
+      return c.estado === "vigente";
+    }
+
+    const totalRegistrado = pagos
+      .filter((p) => p.contratoId === c.id)
+      .reduce(
+        (total, p) => total + Math.round(Number(p.monto) * 100),
+        0
+      );
+
+    return totalRegistrado < Math.round(Number(op.monto) * 100);
+  });
+
+  const contratoValido = contratosDisponibles.some(
+    (c) => c.id === contratoId
+  );
+
   const guardar = async () => {
     const montoNum = Number(monto);
-    if (!contratoId) {
-      mostrarError("Selecciona un contrato.");
+
+    if (!contratoId || !contratoValido) {
+      mostrarError("Selecciona un contrato disponible.");
       return;
     }
-    if (Number.isNaN(montoNum) || montoNum <= 0) {
+
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
       mostrarError("Ingresa un monto válido positivo.");
       return;
     }
+
     if (!fechaVencimiento.trim()) {
       mostrarError("Ingresa la fecha de vencimiento (YYYY-MM-DD).");
       return;
@@ -42,6 +77,7 @@ export const FormularioPago = () => {
     });
 
     if (ok) {
+      setContratoId(null);
       setMonto("");
       setFechaVencimiento("");
       setObservacion("");
@@ -50,15 +86,20 @@ export const FormularioPago = () => {
 
   return (
     <View style={[EstilosGlobales.tarjeta, styles.contenedor]}>
-      <Text style={EstilosGlobales.tituloSeccion}>Registrar cuota / pago</Text>
+      <Text style={EstilosGlobales.tituloSeccion}>
+        Registrar cuota / pago
+      </Text>
 
-      <Text style={EstilosGlobales.subtitulo}>Selecciona contrato</Text>
-      {contratos.length === 0 ? (
+      <Text style={EstilosGlobales.subtitulo}>
+        Selecciona contrato
+      </Text>
+
+      {contratosDisponibles.length === 0 ? (
         <Text style={EstilosGlobales.textoSecundario}>
           No hay contratos disponibles.
         </Text>
       ) : (
-        contratos.map((c) => (
+        contratosDisponibles.map((c) => (
           <TouchableOpacity
             key={c.id}
             style={[
@@ -87,6 +128,7 @@ export const FormularioPago = () => {
         value={monto}
         onChangeText={setMonto}
       />
+
       <TextInput
         style={EstilosGlobales.input}
         placeholder="Fecha vencimiento (YYYY-MM-DD)"
@@ -94,6 +136,7 @@ export const FormularioPago = () => {
         value={fechaVencimiento}
         onChangeText={setFechaVencimiento}
       />
+
       <TextInput
         style={EstilosGlobales.input}
         placeholder="Observación (opcional)"
@@ -103,11 +146,16 @@ export const FormularioPago = () => {
       />
 
       <TouchableOpacity
-        style={EstilosGlobales.botonPrimario}
+        style={[
+          EstilosGlobales.botonPrimario,
+          (cargando || !contratoValido) && styles.deshabilitado,
+        ]}
         onPress={guardar}
-        disabled={cargando}
+        disabled={cargando || !contratoValido}
       >
-        <Text style={EstilosGlobales.textoBotonPrimario}>Registrar pago</Text>
+        <Text style={EstilosGlobales.textoBotonPrimario}>
+          Registrar pago
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -136,5 +184,8 @@ const styles = StyleSheet.create({
   },
   textoOpcionActivo: {
     color: Colores.white,
+  },
+  deshabilitado: {
+    opacity: 0.5,
   },
 });

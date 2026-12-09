@@ -1197,151 +1197,7 @@ app.put('/propiedad/:id', validarSesion, validarRol('agente', 'vendedor', 'propi
         })
     }
 })
-// Actualizar propiedad
-app.put('/propiedad/:id', validarSesion, validarRol('agente', 'vendedor', 'propietario'), async (req, resp) => {
-    try {
-        const {
-            titulo,
-            descripcion,
-            tipo,
-            finalidad,
-            precio,
-            ubicacion,
-            zona,
-            caracteristicas,
-            clienteId
-        } = req.body || {}
 
-        const propiedad = await Propiedad.findByPk(req.params.id)
-
-        if (!propiedad) {
-            return resp.status(404).json({
-                mensaje: 'Propiedad no encontrada'
-            })
-        }
-
-        let cliente
-
-        if (req.usuario.rol === 'agente') {
-
-            const idCliente = clienteId === undefined
-                ? propiedad.clienteId
-                : clienteId
-
-            if (!Number.isInteger(idCliente) || idCliente <= 0) {
-                return resp.status(400).json({
-                    mensaje: 'Cliente no valido'
-                })
-            }
-
-            cliente = await Cliente.findByPk(idCliente)
-
-            if (!cliente) {
-                return resp.status(404).json({
-                    mensaje: 'Cliente no encontrado'
-                })
-            }
-
-        } else {
-
-            cliente = await Cliente.findOne({
-                where: {
-                    usuarioId: req.usuario.id
-                }
-            })
-
-            if (!cliente || propiedad.clienteId !== cliente.id) {
-                return resp.status(403).json({
-                    mensaje: 'No tiene permisos para modificar esta propiedad'
-                })
-            }
-
-            if (clienteId !== undefined && clienteId !== cliente.id) {
-                return resp.status(403).json({
-                    mensaje: 'No puede cambiar el propietario'
-                })
-            }
-        }
-
-        if (propiedad.estado !== 'disponible') {
-            return resp.status(409).json({
-                mensaje: 'Solamente se pueden modificar propiedades disponibles'
-            })
-        }
-
-        if (
-            typeof titulo !== 'string' || !titulo.trim() ||
-            typeof descripcion !== 'string' || !descripcion.trim() ||
-            typeof ubicacion !== 'string' || !ubicacion.trim() ||
-            typeof zona !== 'string' || !zona.trim()
-        ) {
-            return resp.status(400).json({
-                mensaje: 'Debe completar los campos obligatorios'
-            })
-        }
-
-        if (!['casa', 'apartamento', 'terreno', 'local'].includes(tipo)) {
-            return resp.status(400).json({
-                mensaje: 'Tipo de propiedad no valido'
-            })
-        }
-
-        if (!['venta', 'alquiler'].includes(finalidad)) {
-            return resp.status(400).json({
-                mensaje: 'Finalidad no valida'
-            })
-        }
-
-        if (
-            typeof precio !== 'number' ||
-            !Number.isFinite(precio) ||
-            precio <= 0 ||
-            precio > 9999999999.99
-        ) {
-            return resp.status(400).json({
-                mensaje: 'Precio no valido'
-            })
-        }
-
-        const condiciones = {
-            id: propiedad.id,
-            estado: 'disponible'
-        }
-
-        if (req.usuario.rol !== 'agente') {
-            condiciones.clienteId = cliente.id
-        }
-
-        const [actualizado] = await Propiedad.update({
-            titulo: titulo.trim(),
-            descripcion: descripcion.trim(),
-            tipo: tipo,
-            finalidad: finalidad,
-            precio: precio,
-            ubicacion: ubicacion.trim(),
-            zona: zona.trim(),
-            caracteristicas: caracteristicas,
-            clienteId: cliente.id
-        }, {
-            where: condiciones
-        })
-
-        if (actualizado === 0) {
-            return resp.status(409).json({
-                mensaje: 'No se pudo actualizar la propiedad'
-            })
-        }
-
-        resp.status(200).json({
-            mensaje: 'Propiedad actualizada correctamente'
-        })
-
-    } catch (error) {
-        resp.status(500).json({
-            mensaje: 'Error al actualizar propiedad'
-        })
-    }
-})
 
 
 // Actualizar estado de una propiedad
@@ -1634,8 +1490,21 @@ app.get('/propiedad/:id', validarSesion, async (req, resp) => {
         })
 
         if (propiedad.length > 0) {
-            resp.status(200).json(propiedad[0])
-        }
+
+   const titular = propiedad[0].clienteId &&
+    ['agente', 'vendedor', 'propietario'].includes(req.usuario.rol)
+    ? await Cliente.findByPk(propiedad[0].clienteId, {
+        attributes: ['nombre', 'apellido']
+    })
+    : null
+
+    resp.status(200).json({
+        ...propiedad[0].toJSON(),
+        titularNombre: titular
+            ? `${titular.nombre} ${titular.apellido}`
+            : null
+    })
+}
         else {
             resp.status(404).json({
                 mensaje: 'Propiedad no encontrada'
@@ -3043,6 +2912,44 @@ async function condicionesOperacion(usuario) {
 
 
 // Consultar operaciones
+
+async function enriquecerOperacion(operacion) {
+
+    const [cliente, propiedad, agente] = await Promise.all([
+        Cliente.findByPk(operacion.clienteId, {
+            attributes: ['nombre', 'apellido']
+        }),
+        Propiedad.findByPk(operacion.propiedadId, {
+            attributes: ['titulo', 'clienteId']
+        }),
+        Usuario.findByPk(operacion.agenteId, {
+            attributes: ['nombre', 'apellido']
+        })
+    ])
+
+    const titular = propiedad?.clienteId
+        ? await Cliente.findByPk(propiedad.clienteId, {
+            attributes: ['nombre', 'apellido']
+        })
+        : null
+
+    return {
+        ...operacion.toJSON(),
+        clienteNombre: cliente
+            ? `${cliente.nombre} ${cliente.apellido}`
+            : null,
+        propiedadTitulo: propiedad?.titulo ?? null,
+        agenteNombre: agente
+            ? `${agente.nombre} ${agente.apellido}`
+            : null,
+        titularNombre: titular
+            ? `${titular.nombre} ${titular.apellido}`
+            : null
+    }
+}
+
+
+// Consultar operaciones
 app.get('/operacion', validarSesion, async (req, resp) => {
     try {
         const condiciones = await condicionesOperacion(req.usuario)
@@ -3055,7 +2962,11 @@ app.get('/operacion', validarSesion, async (req, resp) => {
             where: condiciones
         })
 
-        resp.status(200).json(operaciones)
+        const resultado = await Promise.all(
+            operaciones.map(enriquecerOperacion)
+        )
+
+        resp.status(200).json(resultado)
 
     } catch (error) {
         resp.status(500).json({
@@ -3088,7 +2999,9 @@ app.get('/operacion/:id', validarSesion, async (req, resp) => {
             })
         }
 
-        resp.status(200).json(operacion)
+        resp.status(200).json(
+            await enriquecerOperacion(operacion)
+        )
 
     } catch (error) {
         resp.status(500).json({
@@ -3096,6 +3009,7 @@ app.get('/operacion/:id', validarSesion, async (req, resp) => {
         })
     }
 })
+
 
 
 // Cancelar operacion

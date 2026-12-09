@@ -5,7 +5,11 @@ import { NavegacionContext } from "../../Contextos/NavegacionContext";
 import { Colores, EstilosGlobales } from "../../Tema";
 import { EstadoVacio } from "../Comunes/EstadoVacio";
 
-export const ListaClientes = () => {
+export const ListaClientes = ({
+  onEditar,
+}: {
+  onEditar: () => void;
+}) => {
   const {
     clientes,
     cargarClientes,
@@ -68,7 +72,10 @@ export const ListaClientes = () => {
             <View style={styles.acciones}>
               <TouchableOpacity
                 style={EstilosGlobales.botonSuave}
-                onPress={() => seleccionarCliente(cliente)}
+                onPress={() => {
+  seleccionarCliente(cliente);
+  onEditar();
+}}
               >
                 <Text style={EstilosGlobales.textoBotonSuave}>Editar</Text>
               </TouchableOpacity>

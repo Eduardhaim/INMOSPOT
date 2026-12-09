@@ -46,7 +46,7 @@ export const FormularioContrato = () => {
   const esAlquiler = opActiva?.tipo === "alquiler";
 
   const guardar = async () => {
-    if (!operacionId) {
+    if (!operacionId || !opActiva) {
       mostrarError("Selecciona una operación pendiente.");
       return;
     }
@@ -137,7 +137,7 @@ export const FormularioContrato = () => {
       <TouchableOpacity
         style={EstilosGlobales.botonPrimario}
         onPress={guardar}
-        disabled={cargando}
+        disabled={cargando || !opActiva}
       >
         <Text style={EstilosGlobales.textoBotonPrimario}>Crear contrato</Text>
       </TouchableOpacity>

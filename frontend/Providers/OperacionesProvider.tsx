@@ -131,41 +131,45 @@ export const OperacionesProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [mostrarError]);
 
-  const crearOperacion = useCallback(
-    async (payload: OperacionPayload): Promise<boolean> => {
-      setCargando(true);
-      try {
-        await api.post<Operacion>("/operacion", payload);
-        mostrarExito("Operación creada y propiedad reservada.");
-        await cargarOperaciones();
-        return true;
-      } catch (error) {
-        mostrarError(extraerMensajeError(error));
-        return false;
-      } finally {
-        setCargando(false);
-      }
-    },
-    [cargarOperaciones, mostrarError, mostrarExito]
-  );
+ const crearOperacion = useCallback(
+  async (payload: OperacionPayload): Promise<boolean> => {
+    setCargando(true);
+    try {
+      await api.post<Operacion>("/operacion", payload);
+      mostrarExito("Operación creada y propiedad reservada.");
+      await cargarOperaciones();
+      await cargarSolicitudes();
+      return true;
+    } catch (error) {
+      mostrarError(extraerMensajeError(error));
+      return false;
+    } finally {
+      setCargando(false);
+    }
+  },
+  [cargarOperaciones, cargarSolicitudes, mostrarError, mostrarExito]
+);
 
-  const cancelarOperacion = useCallback(
-    async (id: number): Promise<boolean> => {
-      setCargando(true);
-      try {
-        const res = await api.put<{ mensaje: string }>(`/operacion/${id}/cancelar`);
-        mostrarExito(res.data.mensaje || "Operación cancelada.");
-        await cargarOperaciones();
-        return true;
-      } catch (error) {
-        mostrarError(extraerMensajeError(error));
-        return false;
-      } finally {
-        setCargando(false);
-      }
-    },
-    [cargarOperaciones, mostrarError, mostrarExito]
-  );
+ const cancelarOperacion = useCallback(
+  async (id: number): Promise<boolean> => {
+    setCargando(true);
+    try {
+      const res = await api.put<{ mensaje: string }>(
+        `/operacion/${id}/cancelar`
+      );
+      mostrarExito(res.data.mensaje || "Operación cancelada.");
+      await cargarOperaciones();
+      await cargarSolicitudes();
+      return true;
+    } catch (error) {
+      mostrarError(extraerMensajeError(error));
+      return false;
+    } finally {
+      setCargando(false);
+    }
+  },
+  [cargarOperaciones, cargarSolicitudes, mostrarError, mostrarExito]
+);
 
   const cargarContratos = useCallback(async () => {
     setCargando(true);

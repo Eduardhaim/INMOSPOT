@@ -1,3 +1,4 @@
+
 import { Propiedad } from "./Propiedad";
 import { RolPublico } from "./Usuario";
 
@@ -9,7 +10,7 @@ export interface Cliente {
   apellido: string;
   telefono: string;
   correo: string;
-  direccion: string;
+  direccion: string | null;
   tipo: TipoCliente;
   usuarioId?: number | null;
 }
@@ -19,7 +20,7 @@ export interface ClientePayload {
   apellido: string;
   telefono: string;
   correo: string;
-  direccion: string;
+  direccion: string | null;
   tipo: TipoCliente;
   usuarioId?: number | null;
 }

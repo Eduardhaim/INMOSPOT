@@ -44,11 +44,25 @@ export const ListaOperaciones = () => {
 
             <Text style={styles.monto}>L. {op.monto}</Text>
             <Text style={EstilosGlobales.textoSecundario}>
-              Solicitud #{op.solicitudId} · Propiedad #{op.propiedadId} · Cliente #
-              {op.clienteId}
+              Propiedad: {op.propiedadTitulo ?? "No disponible"}
             </Text>
+
             <Text style={EstilosGlobales.textoSecundario}>
-              Agente #{op.agenteId} · Fecha: {op.fecha}
+              {op.tipo === "venta" ? "Comprador" : "Arrendatario"}:{" "}
+              {op.clienteNombre ?? "No disponible"}
+            </Text>
+
+            <Text style={EstilosGlobales.textoSecundario}>
+              {op.tipo === "venta" ? "Vendedor" : "Arrendador"}:{" "}
+              {op.titularNombre ?? "No disponible"}
+            </Text>
+
+            <Text style={EstilosGlobales.textoSecundario}>
+              Agente: {op.agenteNombre ?? "No disponible"}
+            </Text>
+
+            <Text style={EstilosGlobales.textoSecundario}>
+              Fecha: {op.fecha.slice(0, 10)}
             </Text>
 
             {esAgente && op.estado === "pendiente" && (

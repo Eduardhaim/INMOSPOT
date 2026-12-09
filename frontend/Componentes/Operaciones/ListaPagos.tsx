@@ -10,9 +10,22 @@ const metodos: MetodoPago[] = ["efectivo", "transferencia", "tarjeta", "cheque"]
 
 export const ListaPagos = () => {
   const { usuario } = useContext(AuthContext);
-  const { pagos, cargarPagos, confirmarPago, cargando } =
-    useContext(OperacionesContext);
+ const {
+  pagos,
+  contratos,
+  operaciones,
+  cargarPagos,
+  confirmarPago,
+  cargando,
+} = useContext(OperacionesContext);
 
+const buscarOperacionPago = (contratoId: number) => {
+  const contrato = contratos.find((c) => c.id === contratoId);
+
+  return operaciones.find(
+    (op) => op.id === contrato?.operacionId
+  );
+};
   const esAgente = usuario?.rol === "agente";
 
   const [pagoConfirmandoId, setPagoConfirmandoId] = useState<number | null>(null);
@@ -66,7 +79,15 @@ export const ListaPagos = () => {
               </View>
             </View>
 
-            <Text style={styles.monto}>L. {p.monto}</Text>
+           <Text style={styles.monto}>L. {p.monto}</Text>
+
+<Text style={EstilosGlobales.textoSecundario}>
+  Cliente: {buscarOperacionPago(p.contratoId)?.clienteNombre ?? "No disponible"}
+</Text>
+
+<Text style={EstilosGlobales.textoSecundario}>
+  Propiedad: {buscarOperacionPago(p.contratoId)?.propiedadTitulo ?? "No disponible"}
+</Text>
             <Text style={EstilosGlobales.textoSecundario}>
               Vencimiento: {p.fechaVencimiento}
             </Text>

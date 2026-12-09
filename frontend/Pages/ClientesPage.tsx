@@ -1,4 +1,5 @@
-import React from "react";
+
+import React, { useRef } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { FormularioCliente } from "../Componentes/Clientes/FormularioCliente";
 import { ListaClientes } from "../Componentes/Clientes/ListaClientes";
@@ -8,15 +9,26 @@ import { IndicadorCarga } from "../Componentes/Comunes/IndicadorCarga";
 import { MenuInferiorRol } from "../Componentes/Comunes/MenuInferiorRol";
 
 export const ClientesPage = () => {
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const subirAlFormulario = () => {
+    scrollRef.current?.scrollTo({
+      y: 0,
+      animated: true,
+    });
+  };
+
   return (
     <View style={styles.pantalla}>
       <HeaderApp />
       <BannerEstado />
       <IndicadorCarga />
-      <ScrollView style={styles.contenido}>
+
+      <ScrollView ref={scrollRef} style={styles.contenido}>
         <FormularioCliente />
-        <ListaClientes />
+        <ListaClientes onEditar={subirAlFormulario} />
       </ScrollView>
+
       <MenuInferiorRol />
     </View>
   );

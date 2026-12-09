@@ -1,24 +1,19 @@
-import { View, Text, StyleSheet, FlatList } from "react-native";
+import { useContext, useEffect } from "react";
+import {
+  View, Text, StyleSheet, FlatList} from "react-native";
 
-const solicitudesPrueba = [
-  {
-    id: 1,
-    mensaje: "Interesado en la propiedad",
-    estado: "pendiente",
-  },
-  {
-    id: 2,
-    mensaje: "Solicito más información",
-    estado: "aceptada",
-  },
-  {
-    id: 3,
-    mensaje: "Consulta sobre alquiler",
-    estado: "rechazada",
-  },
-];
+import { OperacionesContext }
+  from "../../Contexts/OperacionesContext";
 
 export default function SolicitudesLista() {
+
+  const operacionesContext =
+    useContext(OperacionesContext);
+
+  useEffect(() => {
+    operacionesContext?.cargarSolicitudes();
+  }, []);
+
   return (
     <View style={styles.container}>
       <Text style={styles.titulo}>
@@ -26,7 +21,7 @@ export default function SolicitudesLista() {
       </Text>
 
       <FlatList
-        data={solicitudesPrueba}
+        data={operacionesContext?.solicitudes ?? []}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <View style={styles.card}>
@@ -39,6 +34,11 @@ export default function SolicitudesLista() {
             </Text>
           </View>
         )}
+        ListEmptyComponent={
+          <Text style={styles.vacio}>
+            No hay solicitudes registradas.
+          </Text>
+        }
       />
     </View>
   );
@@ -48,6 +48,7 @@ const styles = StyleSheet.create({
   container: {
     padding: 20,
     backgroundColor: "#F5F7FA",
+    flex: 1,
   },
 
   titulo: {
@@ -74,5 +75,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     color: "#D9A441",
     fontWeight: "bold",
+  },
+
+  vacio: {
+    textAlign: "center",
+    color: "#666",
+    marginTop: 20,
   },
 });

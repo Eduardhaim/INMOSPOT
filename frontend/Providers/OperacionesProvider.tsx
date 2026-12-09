@@ -4,7 +4,6 @@ import { Solicitud } from "../Modelos/Solicitud";
 import { Operacion } from "../Modelos/Operacion";
 import { Contrato } from "../Modelos/Contrato";
 import { Pago } from "../Modelos/Pago";
-import { obtenerSolicitudes } from "../service/SolicitudService";
 
 export function OperacionesProvider({
     children,
@@ -18,6 +17,9 @@ export function OperacionesProvider({
     const cargarSolicitudes = async () => {
         console.log('Pendiente integrar con AuthContext');
     };
+    const cargarOperaciones = async () => {
+        console.log('Pendiente integrar con OperacionService');
+    };
 
     return (
         <OperacionesContext.Provider
@@ -27,6 +29,7 @@ export function OperacionesProvider({
                 contratos,
                 pagos,
                 cargarSolicitudes,
+                cargarOperaciones,
             }}
         >
             {children}

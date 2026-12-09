@@ -11,6 +11,7 @@ export interface OperacionesContextType {
     pagos: Pago[];
 
     cargarSolicitudes: () => Promise<void>;
+    cargarOperaciones: () => Promise<void>;
 }
 
 export const OperacionesContext = createContext<OperacionesContextType | null>(null);

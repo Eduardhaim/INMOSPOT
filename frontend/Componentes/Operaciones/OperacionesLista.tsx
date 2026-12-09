@@ -1,27 +1,14 @@
-import { View, Text, StyleSheet, FlatList } from "react-native";
+import { useContext } from "react";
+import {View, Text, StyleSheet, FlatList} from "react-native";
 
-const operacionesPrueba = [
-  {
-    id: 1,
-    tipo: "Venta",
-    monto: 2500000,
-    estado: "finalizada",
-  },
-  {
-    id: 2,
-    tipo: "Alquiler",
-    monto: 12000,
-    estado: "pendiente",
-  },
-  {
-    id: 3,
-    tipo: "Venta",
-    monto: 1800000,
-    estado: "cancelada",
-  },
-];
+import { OperacionesContext }
+  from "../../Contexts/OperacionesContext";
 
 export default function OperacionesLista() {
+
+  const operacionesContext =
+    useContext(OperacionesContext);
+
   return (
     <View style={styles.container}>
       <Text style={styles.titulo}>
@@ -29,7 +16,7 @@ export default function OperacionesLista() {
       </Text>
 
       <FlatList
-        data={operacionesPrueba}
+        data={operacionesContext?.operaciones ?? []}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <View style={styles.card}>
@@ -46,6 +33,11 @@ export default function OperacionesLista() {
             </Text>
           </View>
         )}
+        ListEmptyComponent={
+          <Text style={styles.vacio}>
+            No hay operaciones registradas.
+          </Text>
+        }
       />
     </View>
   );
@@ -55,6 +47,7 @@ const styles = StyleSheet.create({
   container: {
     padding: 20,
     backgroundColor: "#F5F7FA",
+    flex: 1,
   },
 
   titulo: {
@@ -80,13 +73,19 @@ const styles = StyleSheet.create({
 
   monto: {
     marginTop: 8,
-    fontSize: 16,
     color: "#444",
+    fontSize: 16,
   },
 
   estado: {
     marginTop: 8,
     color: "#D9A441",
     fontWeight: "bold",
+  },
+
+  vacio: {
+    textAlign: "center",
+    color: "#666",
+    marginTop: 20,
   },
 });
